@@ -5382,3 +5382,10 @@ body.event-reading {
 }
 
 body.event-reading .app-shell { background: transparent; }
+
+/* 이벤트 화면은 바깥 패널 카드 없이 페이지 위에 바로 놓는다 */
+.panel.event-panel {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
