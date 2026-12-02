@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v193";
+const CACHE_VERSION = "v195";
 const CACHE_NAME = `verbum-${CACHE_VERSION}`;
 
 // --- Firebase Cloud Messaging -----------------------------------------

@@ -440,6 +440,7 @@ const elements = {
   eventProgressBar: document.querySelector("#eventProgressBar"),
   eventProgressText: document.querySelector("#eventProgressText"),
   eventBackBtn: document.querySelector("#eventBackBtn"),
+  eventTitle: document.querySelector("#eventTitle"),
   nextChapterTitle: document.querySelector("#nextChapterTitle"),
   heroBookEnglish: document.querySelector("#heroBookEnglish"),
   weekStrip: document.querySelector("#weekStrip"),
@@ -930,6 +931,7 @@ function getQuiz(chapter) {
 const EVENT_BOOK = "누가복음";
 const EVENT_START = "2026-12-01";
 const EVENT_LAST_DAY = "2026-12-24";
+const CHRISTMAS_DAY = "2026-12-25";
 const EVENT_SHOW_UNTIL = "2026-12-31";
 
 function isEventVisible() {
@@ -950,6 +952,15 @@ function getEventDone() {
 
 function renderEvent() {
   elements.homeEventBtn.hidden = !isEventVisible();
+  // 12/25 자정부터 제목이 "메리 크리스마스!"로 바뀐다 (점 애니메이션 없이).
+  const isChristmas = TODAY >= CHRISTMAS_DAY;
+  if (elements.eventTitle.dataset.christmas !== String(isChristmas)) {
+    elements.eventTitle.dataset.christmas = String(isChristmas);
+    if (isChristmas) {
+      elements.eventTitle.textContent = "메리 크리스마스!";
+      elements.eventTitle.setAttribute("aria-label", "메리 크리스마스!");
+    }
+  }
   const done = getEventDone();
   const doneCount = Object.keys(done).length;
   elements.eventProgressText.textContent = `${doneCount} / 24`;
@@ -1018,6 +1029,7 @@ function getWeeklyChapterCount(progress, boundary = getCurrentWeekBoundary()) {
 function refreshDateViews() {
   updateHome();
   updateOverview();
+  renderEvent();
 }
 
 function updateLeaderboardCountdown() {
@@ -3283,6 +3295,18 @@ async function answerQuiz(selected) {
         completedAt: new Date().toISOString(),
       };
       state.progress.totalChaptersRead = (state.progress.totalChaptersRead || 0) + 1;
+      // 성경 탭에서 처음 읽은 누가복음 장도, 이벤트 기간 중 이미 열린 칸이면 이벤트 기록으로 친다.
+      if (
+        !eventChapter &&
+        chapter.book === EVENT_BOOK &&
+        chapter.chapter <= 24 &&
+        isEventVisible() &&
+        isEventDayOpen(chapter.chapter) &&
+        !getEventDone()[chapter.chapter]
+      ) {
+        state.progress.christmas2026 = state.progress.christmas2026 || {};
+        state.progress.christmas2026[chapter.chapter] = { date: TODAY, completedAt: new Date().toISOString(), source: "bible" };
+      }
       const hour = new Date().getHours();
       if (hour < 4) {
         state.progress.midnightCount = (state.progress.midnightCount || 0) + 1;
