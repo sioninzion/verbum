@@ -45,6 +45,7 @@ window.RARITY_META = {
   epic: { label: "영웅", order: 3 },
   legendary: { label: "전설", order: 4 },
   hidden: { label: "히든", order: 5 },
+  season: { label: "시즌", order: 6 },
 };
 
 function allBooksDone(ctx, books) {
@@ -173,4 +174,6 @@ window.ACHIEVEMENTS = [
   { id: "yhwh-rapha", rarity: "hidden", name: "YHWH Rapha", condition: "출애굽기 15장을 읽으세요.", check: (ctx) => hasReadChapter(ctx, "출애굽기", 15) },
   { id: "yhwh-shalom", rarity: "hidden", name: "YHWH Shalom", condition: "사사기 6장을 읽으세요.", check: (ctx) => hasReadChapter(ctx, "사사기", 6) },
   { id: "yhwh-roi", rarity: "hidden", name: "YHWH Ro’i", condition: "시편 23편을 읽으세요.", check: (ctx) => hasReadChapter(ctx, "시편", 23) },
+  // 성탄절 이벤트 (2026.12.1–12.24): 이벤트 화면에서 누가복음 24장을 모두 읽기.
+  { id: "merry-christmas-2026", rarity: "season", name: "메리 크리스마스!", condition: "2026 성탄절 이벤트에서 누가복음 1–24장을 모두 읽으세요.", check: (ctx) => ctx.christmasEventCount >= 24 },
 ];

@@ -5194,3 +5194,191 @@ body {
 :root[data-theme="dark"] .share-license-note {
   background: var(--line);
 }
+
+/* ── 성탄절 이벤트 ─────────────────────────────────────────────────────── */
+.next-card-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.next-card-row .next-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-card-row .next-card[hidden] { display: none; }
+
+.event-btn {
+  width: 100%;
+  min-height: 58px;
+  position: relative;
+  border: none;
+  border-radius: 22px;
+  padding: 4px;
+  cursor: pointer;
+  /* 빨강·초록이 번갈아 반복되는 사선 줄무늬 테두리 */
+  background: repeating-linear-gradient(
+    45deg,
+    #d62f3a 0 8px,
+    #ffffff 8px 10px,
+    #1f9d55 10px 18px,
+    #ffffff 18px 20px
+  );
+  background-size: 200% 200%;
+  animation: event-stripes 6s linear infinite;
+  box-shadow: var(--neu-raised);
+  transition: transform 140ms ease;
+}
+
+.event-btn[hidden] { display: none; }
+
+.event-btn:active { transform: scale(0.97); }
+
+.event-btn-inner {
+  display: flex;
+  height: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 18px;
+  background: var(--paper, #fffaf0);
+  color: #b3202b;
+}
+
+.event-btn-icon { font-size: 22px; line-height: 1; }
+
+.event-btn-label {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+@keyframes event-stripes {
+  from { background-position: 0 0; }
+  to { background-position: 56.57px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-btn { animation: none; }
+}
+
+.event-hero {
+  position: relative;
+  border-radius: 22px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(160deg, #fbe9e9, #e4f4ea);
+  box-shadow: var(--neu-raised);
+}
+
+.event-back-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  padding: 0 0 6px;
+  cursor: pointer;
+}
+
+.event-hero h2 { margin: 4px 0 8px; color: #b3202b; }
+
+.event-desc {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.event-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.event-progress .next-card-progress { flex: 1; margin: 0; }
+.event-progress .next-card-progress span { background: #1f9d55; }
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.event-day {
+  display: flex;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 14px;
+  background: #e3e1dc;
+  color: #6f6a62;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.event-day small { font-size: 10px; font-weight: 700; opacity: 0.75; }
+.event-day strong { font-size: 17px; line-height: 1.1; }
+
+.event-day.prior { background: #d4efdf; color: #2b6a47; }
+.event-day.done { background: #1f9d55; color: #ffffff; }
+.event-day.today { outline: 3px solid #d62f3a; outline-offset: 1px; }
+.event-day:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.event-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.event-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+.event-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: #e3e1dc;
+}
+
+.event-swatch.prior { background: #d4efdf; }
+.event-swatch.done { background: #1f9d55; }
+
+.rarity-badge.rarity-season,
+.achievement-card.unlocked .achievement-card-icon.rarity-season {
+  background: #fbe3e5;
+  color: #b3202b;
+}
+
+:root[data-theme="dark"] .rarity-badge.rarity-season,
+:root[data-theme="dark"] .achievement-card.unlocked .achievement-card-icon.rarity-season {
+  background: #3a1a1d;
+  color: #f2a0a7;
+}
+
+/* 이벤트에서 연 장: 본문 카드가 아니라 페이지 배경에 성탄 분위기 */
+body.event-reading {
+  background:
+    radial-gradient(ellipse 80% 45% at 0% 55%, rgba(214, 47, 58, 0.16), transparent 70%),
+    radial-gradient(ellipse 80% 45% at 100% 100%, rgba(31, 157, 85, 0.16), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+:root[data-theme="dark"] body.event-reading {
+  background:
+    radial-gradient(ellipse 80% 45% at 0% 55%, rgba(214, 47, 58, 0.22), transparent 70%),
+    radial-gradient(ellipse 80% 45% at 100% 100%, rgba(31, 157, 85, 0.22), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+body.event-reading .app-shell { background: transparent; }

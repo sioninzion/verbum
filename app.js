@@ -435,6 +435,11 @@ const elements = {
   dailyVerseRef: document.querySelector("#dailyVerseRef"),
   homeStreak: document.querySelector("#homeStreak"),
   homeNextBtn: document.querySelector("#homeNextBtn"),
+  homeEventBtn: document.querySelector("#homeEventBtn"),
+  eventGrid: document.querySelector("#eventGrid"),
+  eventProgressBar: document.querySelector("#eventProgressBar"),
+  eventProgressText: document.querySelector("#eventProgressText"),
+  eventBackBtn: document.querySelector("#eventBackBtn"),
   nextChapterTitle: document.querySelector("#nextChapterTitle"),
   heroBookEnglish: document.querySelector("#heroBookEnglish"),
   weekStrip: document.querySelector("#weekStrip"),
@@ -586,6 +591,7 @@ function createProgress() {
     midnightCount: 0,
     unlockedAchievements: {},
     quizCorrectStreak: 0,
+    christmas2026: {},
   };
 }
 
@@ -708,6 +714,7 @@ function buildAchievementContext(progress) {
     hasMalachi4AndMatthew1SameDay,
     quizCorrectStreak: progress.quizCorrectStreak || 0,
     readInCanonicalOrder,
+    christmasEventCount: Object.keys(progress.christmas2026 || {}).length,
     // Same object as progress.unlockedAchievements (not a copy): achievements
     // earlier in ACHIEVEMENTS that unlock during this same pipeline pass are
     // immediately visible here, which is what lets Post Tenebras Lux fire in
@@ -735,6 +742,7 @@ function migrateLegacyProgressFields(progress) {
     progress.totalChaptersRead = 0;
   }
   if (!progress.unlockedAchievements) progress.unlockedAchievements = {};
+  if (!progress.christmas2026) progress.christmas2026 = {};
   if (typeof progress.cycles !== "number") progress.cycles = 0;
   if (typeof progress.earlyMorningCount !== "number") progress.earlyMorningCount = 0;
   if (typeof progress.midnightCount !== "number") progress.midnightCount = 0;
@@ -865,7 +873,8 @@ function getQuizRound() {
 // The question to show for a chapter in the current 회차. 2회차 has no written
 // hint — its hint points at the verses the answer comes from instead.
 function getQuiz(chapter) {
-  const entry = getQuizRound() === 2 ? QUIZ_ROUND2[chapter.id] : null;
+  const round = isEventChapter(chapter) ? 2 : getQuizRound();
+  const entry = round === 2 && QUIZ_ROUND2 ? QUIZ_ROUND2[chapter.id] : null;
   if (!entry) {
     return {
       round: 1,
@@ -889,6 +898,63 @@ function getQuiz(chapter) {
 }
 
 // 시편은 "장"이 아니라 "편"으로 센다(시편 23편, not 시편 23장) — 다른 65권은 전부 "장".
+// ── 성탄절 이벤트 (2026.12.1–12.24) ─────────────────────────────────────
+// 하루에 누가복음 한 장. 이벤트 화면에서 연 장은 항상 2회차 퀴즈를 쓰고, 맞히면
+// progress.christmas2026[장]에 기록된다(통독에 아직 없던 장이면 통독 완료도 함께).
+// 24장을 모두 채우면 "메리 크리스마스!" 칭호(data/achievements.js).
+const EVENT_BOOK = "누가복음";
+const EVENT_START = "2026-12-01";
+const EVENT_LAST_DAY = "2026-12-24";
+const EVENT_SHOW_UNTIL = "2026-12-31";
+
+function isEventVisible() {
+  return TODAY >= EVENT_START && TODAY <= EVENT_SHOW_UNTIL;
+}
+
+function isEventChapter(chapter) {
+  return Boolean(state.eventChapterId) && chapter.id === state.eventChapterId;
+}
+
+function isEventDayOpen(day) {
+  return TODAY >= `2026-12-${String(day).padStart(2, "0")}`;
+}
+
+function getEventDone() {
+  return state.progress.christmas2026 || {};
+}
+
+function renderEvent() {
+  elements.homeEventBtn.hidden = !isEventVisible();
+  const done = getEventDone();
+  const doneCount = Object.keys(done).length;
+  elements.eventProgressText.textContent = `${doneCount} / 24`;
+  elements.eventProgressBar.style.width = `${(doneCount / 24) * 100}%`;
+  const todayDay = TODAY.startsWith("2026-12-") ? Number(TODAY.slice(8, 10)) : 0;
+  const chapters = chaptersByBook[EVENT_BOOK] || [];
+  elements.eventGrid.replaceChildren(
+    ...chapters.slice(0, 24).map((chapter) => {
+      const day = chapter.chapter;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "event-day";
+      if (done[day]) button.classList.add("done");
+      else if (isComplete(chapter.id)) button.classList.add("prior");
+      if (day === todayDay && TODAY <= EVENT_LAST_DAY) button.classList.add("today");
+      const open = isEventDayOpen(day);
+      button.disabled = !open;
+      button.innerHTML = `<small>12/${day}</small><strong>${day}장</strong>`;
+      button.setAttribute("aria-label", `12월 ${day}일, 누가복음 ${day}장${done[day] ? ", 읽음" : ""}${open ? "" : ", 아직 열리지 않음"}`);
+      button.addEventListener("click", () => openEventChapter(chapter.id));
+      return button;
+    })
+  );
+}
+
+async function openEventChapter(chapterId) {
+  await selectChapter(chapterId, { event: true });
+  setView("quiz");
+}
+
 function chapterUnitLabel(bookName, count = 1) {
   return bookName === "시편" ? `${count}편` : `${count}장`;
 }
@@ -1179,13 +1245,13 @@ function buildProfilePayload({ withTitle = false } = {}) {
 // so untouched data — including anything a different device added since this
 // one last synced — is never overwritten.
 const PROGRESS_COUNTER_KEYS = ["totalChaptersRead", "earlyMorningCount", "midnightCount", "cycles"];
-const PROGRESS_KEYED_MAPS = ["completed", "attempts", "unlockedAchievements"];
+const PROGRESS_KEYED_MAPS = ["completed", "attempts", "unlockedAchievements", "christmas2026"];
 // Achievements have no "revoke" feature anywhere in the app, so this map
 // should never legitimately shrink — unlike completed/attempts (which really
 // do lose entries: undo, a finished read-through, an explicit reset). Never
 // even considering it for removal means a stale/racing tab can't misread a
 // merge gap as a deletion and erase achievements another tab has since added.
-const NEVER_SHRINKS_KEYS = new Set(["unlockedAchievements"]);
+const NEVER_SHRINKS_KEYS = new Set(["unlockedAchievements", "christmas2026"]);
 let progressBase = null; // deep copy of progress as last loaded from / written to the server
 
 function cloneProgress(progress) {
@@ -1999,15 +2065,20 @@ function renderQuiz() {
   const chapter = getCurrentChapter();
   // A registered (등록하기) chapter counts as read but its quiz is still open:
   // solving it upgrades the yellow chapter to a green, quiz-verified one.
-  const registered = isRegistered(chapter.id);
-  const complete = isComplete(chapter.id) && !registered;
+  const eventChapter = isEventChapter(chapter);
+  const registered = !eventChapter && isRegistered(chapter.id);
+  const complete = eventChapter
+    ? Boolean(getEventDone()[chapter.chapter])
+    : isComplete(chapter.id) && !registered;
   const quiz = getQuiz(chapter);
   // A wrong try on another 회차's question says nothing about this one.
   const savedAttempt = state.progress.attempts[chapter.id];
   const attempt = savedAttempt && (savedAttempt.round || 1) === quiz.round ? savedAttempt : null;
 
   const chapterLabel = chapterFullLabel(chapter.book, chapter.chapter);
-  elements.chapterKicker.textContent = quiz.round > 1 ? `${chapterLabel} · ${quiz.round}회차` : chapterLabel;
+  elements.chapterKicker.textContent = eventChapter
+    ? `🎄 ${chapterLabel} · 성탄절 이벤트`
+    : quiz.round > 1 ? `${chapterLabel} · ${quiz.round}회차` : chapterLabel;
   elements.chapterStatus.textContent = complete ? "완료" : registered ? "등록 (퀴즈 전)" : "미완료";
   elements.chapterStatus.classList.toggle("done", complete);
   elements.questionText.textContent = quiz.question;
@@ -2248,6 +2319,7 @@ function renderAchievementModal() {
 
 function renderView() {
   elements.dashboard.dataset.view = state.activeView;
+  document.body.classList.toggle("event-reading", Boolean(state.eventChapterId) && state.activeView === "quiz");
   elements.viewPanels.forEach((panel) => {
     const views = panel.dataset.viewPanel.split(" ");
     panel.classList.toggle("view-active", views.includes(state.activeView));
@@ -2346,6 +2418,7 @@ function render() {
   renderProfile();
   renderLeaderboard();
   renderAchievements();
+  renderEvent();
   renderView();
   renderQuizStep();
   renderAuthGate();
@@ -2353,6 +2426,7 @@ function render() {
 
 function setView(view) {
   state.activeView = view;
+  if (view !== "quiz") state.eventChapterId = null;
   if (view === "home") {
     state.dailyVerse = pickRandomVerse();
     updateHome();
@@ -3129,8 +3203,9 @@ function startQuiz() {
   renderQuizStep();
 }
 
-async function selectChapter(chapterId) {
+async function selectChapter(chapterId, { event = false } = {}) {
   const chapter = DATA.chapters.find((item) => item.id === chapterId);
+  state.eventChapterId = event ? chapter.id : null;
   state.selectedBook = chapter.book;
   syncTestamentFilterToBook(chapter.book);
   state.selectedChapterId = chapter.id;
@@ -3160,8 +3235,15 @@ async function answerQuiz(selected) {
   if (quiz.round > 1) state.progress.attempts[chapter.id].round = quiz.round;
 
   let newlyUnlocked = [];
+  const eventChapter = isEventChapter(chapter);
+  if (correct && eventChapter) {
+    state.progress.christmas2026 = state.progress.christmas2026 || {};
+    state.progress.christmas2026[chapter.chapter] = { date: TODAY, completedAt: new Date().toISOString() };
+  }
   if (correct) {
-    if (isRegistered(chapter.id)) {
+    if (eventChapter && isComplete(chapter.id)) {
+      // 통독에서 이미 읽은 장: 통독 기록(1회차 정답 등)은 그대로 둔다.
+    } else if (isRegistered(chapter.id)) {
       // Already counted (totalChaptersRead, date, achievements) when it was
       // registered — only the proof changes. `source` is overwritten rather
       // than removed because a merge-save can't delete a nested field.
@@ -3186,7 +3268,9 @@ async function answerQuiz(selected) {
     }
     state.progress.quizCorrectStreak = (state.progress.quizCorrectStreak || 0) + 1;
     newlyUnlocked = runAchievementPipeline(state.progress);
-    elements.feedback.textContent = "정답입니다. 이 장이 완료 처리되었습니다.";
+    elements.feedback.textContent = eventChapter
+      ? `정답입니다. 성탄절 이벤트 ${Object.keys(state.progress.christmas2026).length} / 24장 완료!`
+      : "정답입니다. 이 장이 완료 처리되었습니다.";
   } else {
     state.progress.quizCorrectStreak = 0;
     elements.feedback.textContent = "아직 정답이 아닙니다. 힌트와 핵심내용을 다시 확인해 보세요.";
@@ -3606,6 +3690,8 @@ elements.gateSignupForm.addEventListener("reset", () => {
 elements.viewTabs.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.viewTab === "quiz") state.quizStep = "books";
+    // 탭으로 이동하면 이벤트 모드는 끝난다(일반 성경 탭에 이벤트 퀴즈·배경이 남지 않게).
+    state.eventChapterId = null;
     setView(button.dataset.viewTab);
   });
 });
@@ -3659,6 +3745,11 @@ elements.chapterBackBtn.addEventListener("click", () => {
 });
 
 elements.readingBackBtn.addEventListener("click", () => {
+  if (state.eventChapterId) {
+    state.eventChapterId = null;
+    setView("event");
+    return;
+  }
   state.quizStep = "chapters";
   renderQuizStep();
 });
@@ -3719,6 +3810,8 @@ elements.hintBtn.addEventListener("click", () => {
 
 elements.nextBtn.addEventListener("click", goToNextChapter);
 elements.homeNextBtn.addEventListener("click", goToNextIncomplete);
+elements.homeEventBtn.addEventListener("click", () => setView("event"));
+elements.eventBackBtn.addEventListener("click", () => setView("home"));
 elements.verseReaderBackBtn.addEventListener("click", () => history.back());
 // The .verse-reader-zone-* elements are pointer-events:none (styles.css) so they
 // can't swallow touches meant for the now-scrollable stage. They stay in the DOM
