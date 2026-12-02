@@ -773,11 +773,36 @@ function runAchievementPipeline(progress) {
   });
 
   if (justCompletedCycle) {
+    archiveRecentReads(progress, progress.cycles);
     progress.completed = {};
     progress.attempts = {};
   }
 
   return newlyUnlocked;
+}
+
+// A finished read-through wipes `completed`, but the weekly leaderboard and
+// "today" counts are derived from it — so before the wipe, copy every entry
+// from roughly the last week into `recentReads` (keyed by cycle + chapter so
+// repeat cycles never collide). Older archived entries are pruned here too.
+function archiveRecentReads(progress, cycle) {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 8);
+  const cutoffDate = localDateStr(cutoff);
+  const isRecent = (entry) =>
+    entry && (entry.completedAt ? new Date(entry.completedAt) >= cutoff : Boolean(entry.date) && entry.date >= cutoffDate);
+  const kept = {};
+  Object.entries(progress.recentReads || {}).forEach(([key, entry]) => {
+    if (isRecent(entry)) kept[key] = entry;
+  });
+  Object.entries(progress.completed || {}).forEach(([id, entry]) => {
+    if (isRecent(entry)) kept[`c${cycle}_${id}`] = { completedAt: entry.completedAt || null, date: entry.date || null };
+  });
+  progress.recentReads = kept;
+}
+
+function allReadEntries(progress) {
+  return [...Object.values(progress.completed || {}), ...Object.values(progress.recentReads || {})];
 }
 
 function computeDisplayTitle(titleAchievementId) {
@@ -967,7 +992,7 @@ function getCompletedCount(chapters, progress = state.progress) {
 }
 
 function getTodayCompleted(progress = state.progress) {
-  return Object.values(progress.completed || {}).filter((entry) => entry.date === TODAY).length;
+  return allReadEntries(progress).filter((entry) => entry.date === TODAY).length;
 }
 
 // Weekly leaderboard window resets every Sunday at 5:30 PM local time.
@@ -983,7 +1008,7 @@ function getCurrentWeekBoundary(now = new Date()) {
 
 function getWeeklyChapterCount(progress, boundary = getCurrentWeekBoundary()) {
   const boundaryDate = localDateStr(boundary);
-  return Object.values(progress.completed || {}).filter((entry) => {
+  return allReadEntries(progress).filter((entry) => {
     if (!entry) return false;
     if (entry.completedAt) return new Date(entry.completedAt) >= boundary;
     return Boolean(entry.date) && entry.date >= boundaryDate;
@@ -1244,7 +1269,7 @@ function buildProfilePayload({ withTitle = false } = {}) {
 // so untouched data — including anything a different device added since this
 // one last synced — is never overwritten.
 const PROGRESS_COUNTER_KEYS = ["totalChaptersRead", "earlyMorningCount", "midnightCount", "cycles"];
-const PROGRESS_KEYED_MAPS = ["completed", "attempts", "unlockedAchievements", "christmas2026"];
+const PROGRESS_KEYED_MAPS = ["completed", "attempts", "recentReads", "unlockedAchievements", "christmas2026"];
 // Achievements have no "revoke" feature anywhere in the app, so this map
 // should never legitimately shrink — unlike completed/attempts (which really
 // do lose entries: undo, a finished read-through, an explicit reset). Never
