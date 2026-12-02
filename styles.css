@@ -5282,7 +5282,14 @@ body {
   cursor: pointer;
 }
 
-.event-hero h2 { margin: 4px 0 8px; color: #b3202b; }
+.event-hero h2 {
+  display: inline-block;
+  margin: 4px 0 10px;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--ink);
+}
 
 .event-desc {
   margin: 0 0 12px;
@@ -5388,4 +5395,23 @@ body.event-reading .app-shell { background: transparent; }
   background: transparent;
   box-shadow: none;
   border-radius: 0;
+}
+
+/* 제목 끝 점 3개: 로딩처럼 하나씩 통통 */
+.event-dots i {
+  display: inline-block;
+  font-style: normal;
+  animation: event-dot-bounce 1.2s ease-in-out infinite;
+}
+
+.event-dots i:nth-child(2) { animation-delay: 0.15s; }
+.event-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes event-dot-bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-dots i { animation: none; }
 }
