@@ -938,7 +938,6 @@ function renderEvent() {
       button.type = "button";
       button.className = "event-day";
       if (done[day]) button.classList.add("done");
-      else if (isComplete(chapter.id)) button.classList.add("prior");
       if (day === todayDay && TODAY <= EVENT_LAST_DAY) button.classList.add("today");
       const open = isEventDayOpen(day);
       button.disabled = !open;
